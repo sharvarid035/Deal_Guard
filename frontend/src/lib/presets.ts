@@ -13,32 +13,31 @@ export const FALLBACK_PRESETS: DemoPreset[] = [
       "Clause 1 (Deliverables): Design and development of a 6-page responsive corporate " +
       "website using Next.js (Home, About Us, Advisory Services, Leadership, Insights Blog " +
       "static layout, and Contact Us) in English only.\n" +
-      "Clause 2 (Lead Capture): Implementation of one (1) standard Contact Us inquiry form " +
-      "connected to client email via SMTP. No payment gateway, user authentication, or " +
-      "third-party ERP/CRM integrations are included in this phase.\n" +
+      "Clause 2 (Lead Capture & Exclusions): Implementation of one (1) standard Contact Us " +
+      "inquiry form connected to client email via SMTP. No payment gateway, automated billing/" +
+      "GST invoicing, CRM sync, user authentication, or multilingual localization is included.\n" +
       "Clause 3 (Timeline): Total project duration is 20 calendar days from kickoff, " +
       "targeting UAT sign-off on Day 17 and production go-live on Day 20.\n" +
       "Clause 4 (Revisions): Includes up to two (2) consolidated rounds of minor copy and " +
-      "UI styling revisions on staging prior to sign-off. Additional features or languages " +
-      "require a formal Change Request (CR) with revised commercials and timeline.",
+      "UI styling revisions on staging prior to sign-off. Additional revision rounds or new " +
+      "features require a formal Change Request (CR) with revised commercials and timeline.",
     chat_log:
-      "From: Rohan Kulkarni <rohan@finserveindia.in>\n" +
-      "Subject: Quick feedback + launch prep for FinServe site\n\n" +
-      "Hi Team,\n\n" +
-      "Thanks for sharing the staging link — the layout looks clean overall! A few updates " +
-      "from our leadership review today:\n\n" +
-      "1. On the About Us and Advisory Services pages, please update our SEBI registration " +
-      "number in the footer and swap two paragraph headings we highlighted in the Google Doc " +
-      "(this is our first round of text tweaks).\n" +
-      "2. Our MD is presenting at the Mumbai Fintech Conclave next Tuesday, so we need to " +
-      "move the production launch up by 4 days (from Day 20 to Day 16).\n" +
-      "3. Since prospects keep asking to book paid consultations directly, please integrate " +
-      "Razorpay payment gateway checkout on the Advisory Services page before go-live.\n" +
-      "4. Also, since we are expanding across Maharashtra, can we add a full Marathi " +
-      "language toggle across all 6 pages using clean translated views?\n\n" +
-      "Let's aim to wrap these up in this sprint so we stay on budget.\n\n" +
-      "Best regards,\n" +
-      "Rohan Kulkarni, VP Marketing - FinServe Advisors Pvt. Ltd.",
+      "--- Message 1 (Day 4 | Email from Rohan Kulkarni, VP Marketing) ---\n" +
+      "Hi Team, thanks for v1 staging! Revision Round 1: please update our SEBI " +
+      "registration number in the footer and tighten the two subheadings on About Us.\n\n" +
+      "--- Message 2 (Day 7 | WhatsApp from Rohan) ---\n" +
+      "Quick Revision Round 2 from our Founder: swap the Leadership headshots order, " +
+      "lighten the hero background gradient, and add a tiny floating WhatsApp chat widget " +
+      "button on every page (should just be a 2-hour CSS/link tweak!).\n\n" +
+      "--- Message 3 (Day 10 | Email from Rohan) ---\n" +
+      "Revision Round 3: our compliance team reviewed the copy again — please rework the " +
+      "Advisory Services bullet points and adjust the mobile card padding across all 6 pages. " +
+      "Also, our MD is speaking at the Mumbai Fintech Conclave next week, so we need to " +
+      "move production launch up by 4 days (Day 20 to Day 16).\n\n" +
+      "--- Message 4 (Day 13 | Email from Rohan) ---\n" +
+      "One last thing before launch: prospects want to book paid 1-on-1 consultations online " +
+      "and automatically receive a GST-compliant PDF invoice right after paying, plus sync " +
+      "every booking into our Zoho CRM. Let's wrap this inside the current sprint budget!",
   },
 ];
 

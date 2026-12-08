@@ -24,14 +24,19 @@ export interface ExtractedClauseItem {
   reasoning: string;
   estimated_extra_hours: number;
   schedule_impact_days: number;
+  is_revision_request?: boolean;
+  hidden_dependencies?: string[];
 }
 
 export interface FinancialMetrics {
   derived_hourly_rate: number;
+  effective_hourly_rate: number;
   total_extra_hours: number;
   unbilled_revenue_loss: number;
   margin_erosion_pct: number;
   projected_delay_days: number;
+  revision_rounds_detected: number;
+  revision_overrun_count: number;
   sla_health_score: number;
   risk_level: RiskLevel;
 }

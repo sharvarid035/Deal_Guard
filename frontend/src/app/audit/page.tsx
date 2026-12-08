@@ -274,12 +274,13 @@ export default function AuditWorkspacePage() {
     }
   }
 
-  const scopeCreepCount =
-    auditResult?.items.filter((i) => i.classification === "SCOPE_CREEP")
-      .length ?? 0;
-  const timelineRiskCount =
-    auditResult?.items.filter((i) => i.classification === "TIMELINE_RISK")
-      .length ?? 0;
+  const allowedRevisionsFromResult = auditResult
+    ? Math.max(
+        0,
+        auditResult.metrics.revision_rounds_detected -
+          auditResult.metrics.revision_overrun_count
+      )
+    : 0;
 
   return (
     <div className="min-h-screen bg-slate-50/80 text-slate-900 transition-colors dark:bg-[#0B1120] dark:text-slate-100">
@@ -693,9 +694,23 @@ export default function AuditWorkspacePage() {
                     +{auditResult.metrics.total_extra_hours} hrs
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {scopeCreepCount} scope creep, {timelineRiskCount} timeline
-                  risk
+                <p className="mt-1 text-xs font-medium text-slate-600 dark:text-slate-300">
+                  Rate:{" "}
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">
+                    {formatInr(auditResult.metrics.derived_hourly_rate)}/hr
+                  </span>{" "}
+                  →{" "}
+                  <span
+                    className={`font-semibold ${
+                      auditResult.metrics.effective_hourly_rate <
+                      auditResult.metrics.derived_hourly_rate
+                        ? "text-rose-600 dark:text-rose-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    }`}
+                  >
+                    {formatInr(auditResult.metrics.effective_hourly_rate)}/hr
+                  </span>{" "}
+                  effective
                 </p>
               </div>
 
@@ -772,6 +787,12 @@ export default function AuditWorkspacePage() {
                     }}
                   />
                 </div>
+                {auditResult.metrics.revision_overrun_count > 0 && (
+                  <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                    Revisions: {auditResult.metrics.revision_rounds_detected}{" "}
+                    used / {allowedRevisionsFromResult} allowed
+                  </p>
+                )}
               </div>
             </div>
 
@@ -816,6 +837,11 @@ export default function AuditWorkspacePage() {
                                 )}
                                 {style.label}
                               </span>
+                              {item.is_revision_request && (
+                                <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-600/20 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-500/30">
+                                  Revision Round
+                                </span>
+                              )}
                               {item.estimated_extra_hours > 0 && (
                                 <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200">
                                   +{item.estimated_extra_hours} hrs
@@ -848,6 +874,26 @@ export default function AuditWorkspacePage() {
                             <p className="leading-relaxed text-slate-600 dark:text-slate-300">
                               {item.reasoning}
                             </p>
+                            {item.hidden_dependencies &&
+                              item.hidden_dependencies.length > 0 && (
+                                <div className="pt-1.5">
+                                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                                    Hidden Work Uncovered:
+                                  </p>
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {item.hidden_dependencies.map(
+                                      (dep, depIdx) => (
+                                        <span
+                                          key={`${dep}-${depIdx}`}
+                                          className="rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                                        >
+                                          {dep}
+                                        </span>
+                                      )
+                                    )}
+                                  </div>
+                                </div>
+                              )}
                           </div>
                         </article>
                       );

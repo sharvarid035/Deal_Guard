@@ -72,6 +72,16 @@ class ExtractedClauseItem(BaseModel):
         ge=0,
         description="Extra days required or days compressed against the baseline schedule",
     )
+    is_revision_request: bool = Field(
+        default=False,
+        description="True if the client ask constitutes a revision or feedback round",
+    )
+    hidden_dependencies: list[str] = Field(
+        default_factory=list,
+        description=(
+            "Implicit technical or operational tasks buried inside casual client phrasing"
+        ),
+    )
 
 
 class GeminiAuditExtraction(BaseModel):
@@ -95,10 +105,13 @@ class FinancialMetrics(BaseModel):
     """Deterministic financial and SLA risk metrics derived from the audit."""
 
     derived_hourly_rate: float = Field(..., ge=0)
+    effective_hourly_rate: float = Field(..., ge=0)
     total_extra_hours: float = Field(..., ge=0)
     unbilled_revenue_loss: float = Field(..., ge=0)
     margin_erosion_pct: float = Field(..., ge=0)
     projected_delay_days: int = Field(..., ge=0)
+    revision_rounds_detected: int = Field(..., ge=0)
+    revision_overrun_count: int = Field(..., ge=0)
     sla_health_score: int = Field(..., ge=0, le=100)
     risk_level: Literal["LOW", "MEDIUM", "HIGH"]
 
