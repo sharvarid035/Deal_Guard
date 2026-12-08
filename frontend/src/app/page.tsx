@@ -16,6 +16,7 @@ import {
 export default function LandingPage() {
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-[#0B1120] dark:text-slate-100">
+      <main id="main-content">
       {/* SCROLL 1 — HERO SECTION */}
       <section className="relative overflow-hidden border-b border-slate-200/80 bg-white dark:border-slate-800/80 dark:bg-[#0B1120]">
         {/* Subtle diagonal blue-to-emerald glow */}
@@ -77,7 +78,7 @@ export default function LandingPage() {
                 {/* Preview Card Top Bar */}
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4 dark:border-slate-800">
                   <div>
-                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                       Live SOW vs. Email Audit
                     </p>
                     <p className="text-sm font-bold text-slate-900 dark:text-white">
@@ -123,7 +124,7 @@ export default function LandingPage() {
                 {/* Mini Metrics Footer */}
                 <div className="mt-4 grid grid-cols-3 gap-2.5 border-t border-slate-100 pt-4 dark:border-slate-800">
                   <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                    <p className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] font-semibold uppercase text-slate-600 dark:text-slate-300">
                       Leakage
                     </p>
                     <p className="mt-0.5 text-sm font-bold text-rose-600 dark:text-rose-400">
@@ -131,15 +132,15 @@ export default function LandingPage() {
                     </p>
                   </div>
                   <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                    <p className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] font-semibold uppercase text-slate-600 dark:text-slate-300">
                       Delay Risk
                     </p>
-                    <p className="mt-0.5 text-sm font-bold text-amber-600 dark:text-amber-400">
+                    <p className="mt-0.5 text-sm font-bold text-amber-700 dark:text-amber-300">
                       +4 Days
                     </p>
                   </div>
                   <div className="rounded-lg bg-slate-50 p-2.5 dark:bg-slate-800/60">
-                    <p className="text-[10px] font-semibold uppercase text-slate-500 dark:text-slate-400">
+                    <p className="text-[10px] font-semibold uppercase text-slate-600 dark:text-slate-300">
                       SLA Health
                     </p>
                     <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">
@@ -169,7 +170,7 @@ export default function LandingPage() {
           <div className="order-2 lg:order-1 lg:col-span-6">
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-lg dark:border-slate-800 dark:bg-slate-900">
               <div className="mb-4 flex items-center justify-between">
-                <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                   Every Client Ask Categorized
                 </span>
                 <span className="rounded-full bg-gradient-to-r from-[#0077FF]/10 to-[#00D084]/15 px-2.5 py-0.5 text-xs font-semibold text-[#0062D1] dark:text-[#66B2FF]">
@@ -187,7 +188,7 @@ export default function LandingPage() {
                     <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">
                       Minor copy &amp; footer SEBI registration update
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                       Covered under Clause 4 (2 included revision rounds)
                     </p>
                   </div>
@@ -205,7 +206,7 @@ export default function LandingPage() {
                     <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">
                       Move production go-live up by 4 calendar days
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                       Compresses Clause 3 (20-day delivery SLA)
                     </p>
                   </div>
@@ -223,7 +224,7 @@ export default function LandingPage() {
                     <p className="mt-2 text-sm font-medium text-slate-800 dark:text-slate-200">
                       Razorpay checkout &amp; full Marathi language toggle
                     </p>
-                    <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                       Excluded under Clause 1 &amp; Clause 2
                     </p>
                   </div>
@@ -377,6 +378,14 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      </main>
+
+      <footer className="border-t border-slate-200/80 bg-white py-6 dark:border-slate-800 dark:bg-[#0B1120]">
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 text-xs text-slate-600 dark:text-slate-300 sm:flex-row sm:px-6 lg:px-8">
+          <p>DealGuard — B2B Contract &amp; Scope-Creep Radar</p>
+          <p>Deterministic SLA &amp; INR Leakage Auditing</p>
+        </div>
+      </footer>
     </div>
   );
 }

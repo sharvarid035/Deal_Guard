@@ -34,12 +34,11 @@ Fixed-scope, fixed-budget B2B service agencies, custom manufacturers, and supply
   - Clean 4-scroll SaaS overview on `/` (`frontend/src/app/page.tsx`) with Light/Dark theme persistence (`frontend/src/components/ThemeProvider.tsx`) and sticky global navigation (`frontend/src/components/Navbar.tsx`).
   - Guided 3-step workspace on `/audit` (`frontend/src/app/audit/page.tsx`):
     - **Step 1 — Contract Baseline:** Editable project name, contract value (`₹`), timeline (days), and free revisions allowed.
-    - **Step 2 — Dual Document Panels:** Side-by-side comparison of the **Signed Statement of Work (`2A`)** and **Client Emails & Chat Thread (`2B`)**.
+    - **Step 2 — Dual Document Panels:** Side-by-side comparison of the **Signed Statement of Work (`2A`)** and **Client Emails & Chat Thread (`2B`)**, with direct **`.txt` / `.eml` file upload** support (`FileReader`) and raw email header normalization.
     - **Step 3 — Audit Verdict & Financial Impact:** KPI cards, clause-by-clause findings feed, and an editable Change Request reply box with one-click copy.
-- **3 Pre-Loaded B2B Industry Scenarios (`backend/presets.py`):**
-  - **Web Agency (`web-agency`):** *FinServe Corporate Website & Portal* (`₹85,000`, `20 days`, `2` revisions) — scattered revision rounds, micro-creep widget, launch compression, and buried GST PDF invoice + Zoho CRM sync dependencies.
-  - **Packaging Vendor (`packaging-vendor`):** *EcoPack Custom Festive Corrugated Boxes* (`₹2,40,000`, `15 days`, `1` revision) — wet-proof courier ask, Spot-UV gold foiling upgrade, batch QR lab-test microsite, GS1 stickering, and split multi-warehouse dispatch.
-  - **Logistics SLA (`logistics-sla`):** *SwiftRoute B2B Cold-Chain Distribution* (`₹1,50,000`, `30 days`, `1` revision) — route-timing revisions, mid-route Bhosari stop, WhatsApp temperature alerts, crate barcode scanning, Friday return trip, and detention penalty waiver.
+- **2 Pre-Loaded Raw-Thread B2B Scenarios (`backend/presets.py`):**
+  - **Web Agency (Gmail Thread) (`web_agency`):** *FinServe Corporate Website & Portal* (`₹1,20,000`, `20 days`, `2` revisions) — forwarded Gmail thread with boilerplate routing headers, scattered revision rounds, floating widget micro-creep, launch compression, and buried Razorpay + GST PDF invoice dependencies.
+  - **Packaging Vendor (WhatsApp Export) (`packaging_vendor`):** *EcoPack Custom Festive Corrugated Boxes* (`₹2,40,000`, `15 days`, `1` revision) — raw WhatsApp `.txt` export with revision cap overrun, Spot-UV metallic gold foiling upgrade, GS1 barcode stickering, and split 3-warehouse delivery within the original 15-day window.
 - **Clause-by-Clause AI Extraction + Deterministic Risk Engine:**
   - Surfaces **Unbilled Scope Creep (`₹`)**, **Margin Erosion (`%`)** with **Hourly Rate Collapse** (`Contracted Rate → Actual Effective Rate`), **Schedule Delay (Days)**, **SLA Health Score (`0–100`)**, **Revision Overrun Counts**, **Hidden Work Uncovered** dependency chips, and an editable **Polite Change Request Reply**.
 
@@ -79,8 +78,9 @@ Fixed-scope, fixed-budget B2B service agencies, custom manufacturers, and supply
 
 ### Stage 1 — Structured Clause & Dependency Extraction (`backend/ai_auditor.py`)
 
+- Normalizes raw `.eml` / Gmail threads via `_normalize_raw_thread` (stripping boilerplate routing headers such as `Message-ID:`, `MIME-Version:`, `Content-Type:`, and `X-...` while keeping senders, timestamps, and message bodies).
 - Uses the `google-genai` SDK (`gemini-2.5-flash`) with `response_mime_type="application/json"` and `response_schema=GeminiAuditExtraction` (`backend/schemas.py`).
-- Resilient against transient `503 UNAVAILABLE` / `overloaded` spikes: tries `["gemini-2.5-flash", "gemini-2.5-flash-lite"]` in order with up to 2 attempts per model and a `1.5s` async backoff (`asyncio.sleep(1.5)`), preserving the exact structured output schema.
+- Resilient against transient `503 UNAVAILABLE`, `429 RESOURCE_EXHAUSTED`, or timeout spikes: tries `["gemini-2.5-flash", "gemini-2.5-flash-lite"]` with up to 2 attempts per model (`asyncio.sleep(1.5)`), and falls back gracefully to `_deterministic_fallback_audit` if all Gemini attempts fail.
 - Extracts every discrete client request in strict chronological order with:
   - `request_summary`, exact `client_quote`, and matched/violated `sow_clause_reference`
   - `classification`: `"IN_SCOPE"`, `"TIMELINE_RISK"`, or `"SCOPE_CREEP"`
@@ -174,6 +174,20 @@ npm run dev
 ```
 
 Open `http://localhost:3000` in your browser.
+
+#### 3. Running Automated Tests
+
+Backend (`pytest` + `httpx`):
+
+```bash
+pytest backend/tests
+```
+
+Frontend (`Vitest` + Testing Library):
+
+```bash
+npm --prefix frontend test
+```
 
 ---
 

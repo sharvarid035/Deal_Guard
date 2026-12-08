@@ -1,3 +1,5 @@
+"""Deterministic financial leakage, revision-cap, and SLA risk engine."""
+
 from backend.schemas import AuditRequest, ExtractedClauseItem, FinancialMetrics
 
 REVISION_CAP_NOTE = "[Auto-flagged: Exceeds contracted revision cap]"

@@ -1,11 +1,11 @@
-"""Realistic Indian B2B demo presets for DealGuard scope-creep audits."""
+"""Two realistic Indian B2B raw-thread demo presets (Gmail & WhatsApp export)."""
 
 DEMO_PRESETS: list[dict] = [
     {
-        "id": "web-agency",
-        "industry_tag": "IT & Digital Agency",
+        "id": "web_agency",
+        "industry_tag": "Web Agency (Gmail Thread)",
         "project_name": "FinServe Corporate Website & Portal",
-        "base_budget": 85000.0,
+        "base_budget": 120000.0,
         "base_days": 20,
         "included_revisions": 2,
         "sow_text": (
@@ -23,27 +23,42 @@ DEMO_PRESETS: list[dict] = [
             "features require a formal Change Request (CR) with revised commercials and timeline."
         ),
         "chat_log": (
-            "--- Message 1 (Day 4 | Email from Rohan Kulkarni, VP Marketing) ---\n"
-            "Hi Team, thanks for v1 staging! Revision Round 1: please update our SEBI "
-            "registration number in the footer and tighten the two subheadings on About Us.\n\n"
-            "--- Message 2 (Day 7 | WhatsApp from Rohan) ---\n"
-            "Quick Revision Round 2 from our Founder: swap the Leadership headshots order, "
-            "lighten the hero background gradient, and add a tiny floating WhatsApp chat widget "
-            "button on every page (should just be a 2-hour CSS/link tweak!).\n\n"
-            "--- Message 3 (Day 10 | Email from Rohan) ---\n"
-            "Revision Round 3: our compliance team reviewed the copy again — please rework the "
-            "Advisory Services bullet points and adjust the mobile card padding across all 6 pages. "
+            "From: Rohan Kulkarni <rohan@finserveindia.in>\n"
+            "Date: Tue, Oct 13, 2026 at 10:42 AM\n"
+            "Subject: Fwd: FinServe Website Staging Feedback & Pre-Launch Updates\n"
+            "Message-ID: <CAPx91-finserve-thread@mail.gmail.com>\n"
+            "MIME-Version: 1.0\n"
+            "Content-Type: text/plain; charset=\"UTF-8\"\n"
+            "X-Gm-Message-State: AOJu0Yw9kL2x8-sample-routing-header\n\n"
+            "Hi Team,\n\n"
+            "Forwarding the consolidated leadership notes below along with our final pre-launch ask:\n\n"
+            "> ---------- Forwarded message ---------\n"
+            "> From: Rohan Kulkarni <rohan@finserveindia.in>\n"
+            "> Date: Mon, Oct 5, 2026 at 4:15 PM\n"
+            "> On Mon, Oct 5, 2026 at 4:15 PM Rohan Kulkarni wrote:\n"
+            "> Revision Round 1: please update our SEBI registration number in the footer and "
+            "tighten the two subheadings on About Us.\n"
+            ">\n"
+            "> On Fri, Oct 9, 2026 at 11:20 AM Rohan Kulkarni wrote:\n"
+            "> Revision Round 2: swap the Leadership headshots order, lighten the hero background "
+            "gradient, and add a tiny floating WhatsApp chat widget button on every page (should "
+            "just be a 2-hour CSS/link tweak!).\n"
+            ">\n"
+            "> On Mon, Oct 12, 2026 at 6:05 PM Rohan Kulkarni wrote:\n"
+            "> Revision Round 3: our compliance team reviewed the copy again — please rework the "
+            "Advisory Services bullet points and adjust mobile card padding across all 6 pages. "
             "Also, our MD is speaking at the Mumbai Fintech Conclave next week, so we need to "
             "move production launch up by 4 days (Day 20 to Day 16).\n\n"
-            "--- Message 4 (Day 13 | Email from Rohan) ---\n"
             "One last thing before launch: prospects want to book paid 1-on-1 consultations online "
-            "and automatically receive a GST-compliant PDF invoice right after paying, plus sync "
-            "every booking into our Zoho CRM. Let's wrap this inside the current sprint budget!"
+            "via Razorpay and automatically receive a GST-compliant PDF invoice right after paying. "
+            "Let's wrap this inside the current sprint budget!\n\n"
+            "Best regards,\n"
+            "Rohan Kulkarni, VP Marketing - FinServe Advisors Pvt. Ltd."
         ),
     },
     {
-        "id": "packaging-vendor",
-        "industry_tag": "Manufacturing & Packaging",
+        "id": "packaging_vendor",
+        "industry_tag": "Packaging Vendor (WhatsApp Export)",
         "project_name": "EcoPack Custom Festive Corrugated Boxes",
         "base_budget": 240000.0,
         "base_days": 15,
@@ -64,59 +79,18 @@ DEMO_PRESETS: list[dict] = [
             "separately as an addendum."
         ),
         "chat_log": (
-            "--- Message 1 (Day 2 | Email from Meera Nair, Head of Procurement) ---\n"
-            "Hi Vikram, Revision Round 1: we reviewed the digital dieline proof — please shift "
-            "the crease margin by 2mm on the top tuck flap and confirm plate layout.\n\n"
-            "--- Message 2 (Day 5 | Email from Meera Nair) ---\n"
-            "Revision Round 2 from our Brand Director: before full production, please courier "
-            "3 physical wet-proof sample boxes to our Lower Parel office and tweak the brand "
-            "tagline font weight on the front panel.\n\n"
-            "--- Message 3 (Day 8 | WhatsApp from Meera Nair) ---\n"
-            "Also two quick additions: upgrade the front logo from matte to Spot-UV metallic gold "
-            "foiling, and print a unique batch-verified QR code on all 5,000 boxes that opens a "
-            "hosted lab-test authenticity page when scanned.\n\n"
-            "--- Message 4 (Day 10 | Email from Meera Nair) ---\n"
-            "Finally, please split the 5,000-box delivery across three locations (2,000 Bhiwandi, "
-            "1,500 Andheri East, 1,500 Chakan Pune) and paste individual GS1 barcode stickers on "
-            "each box — still within the original 15-day timeline."
-        ),
-    },
-    {
-        "id": "logistics-sla",
-        "industry_tag": "B2B Logistics & Cold-Chain",
-        "project_name": "SwiftRoute B2B Cold-Chain Distribution",
-        "base_budget": 150000.0,
-        "base_days": 30,
-        "included_revisions": 1,
-        "sow_text": (
-            "SERVICE LEVEL AGREEMENT — CHAKAN/TALEGAON COLD-CHAIN MILK-RUN\n"
-            "Clause 1 (Route & Frequency): Dedicated 14-ft reefer truck (2°C to 8°C) operating "
-            "one (1) daily morning milk-run pickup loop (07:00 AM - 01:00 PM) covering four (4) "
-            "designated plants across Chakan MIDC and Talegaon Industrial Area for 30 days.\n"
-            "Clause 2 (Loading Window & Detention): Maximum permissible loading/unloading window "
-            "is two (2) hours per plant/hub. Detention beyond 2 hours attracts INR 650/hour "
-            "standby charges and may impact subsequent dispatch SLAs.\n"
-            "Clause 3 (Documentation & Telemetry): Driver will collect signed physical challan "
-            "copies at each plant and hand over the consolidated batch at the final hub. Live "
-            "API telemetry integration or automated messaging alerts are excluded.\n"
-            "Clause 4 (Scope & Schedule Revisions): Includes one (1) initial route-timing schedule "
-            "adjustment in Week 1. Extra trips, return hauls, extra stops, or item-level scanning "
-            "workflows require a revised monthly retainer addendum."
-        ),
-        "chat_log": (
-            "--- Message 1 (Day 2 | Email from Siddharth Deshmukh, Logistics Manager) ---\n"
-            "Hi Team SwiftRoute, Schedule Revision 1: please shift the morning Plant 1 gate entry "
-            "from 07:00 AM to 07:15 AM starting tomorrow (covered in our Week 1 slot tweak).\n\n"
-            "--- Message 2 (Day 6 | WhatsApp from Siddharth) ---\n"
-            "Schedule Revision 2: our Bhosari cold-store wants a quick 20-minute mid-route stop "
-            "every Wednesday, plus please re-sequence Plant 3 and Plant 4 pickup order.\n\n"
-            "--- Message 3 (Day 9 | Email from Siddharth) ---\n"
-            "Our QA team now needs live temperature excursion alerts sent automatically to our "
-            "QA head on WhatsApp every 30 minutes whenever the reefer crosses 6°C, plus the driver "
-            "must scan every individual crate barcode at all stops.\n\n"
-            "--- Message 4 (Day 11 | Email from Siddharth) ---\n"
-            "Also, please add a Friday evening return trip (06:00 PM - 10:00 PM) for empty crates "
-            "and waive warehouse detention penalties up to 4 hours per stop under the current fee."
+            "[14/10/2026, 11:18 AM] Meera Nair: Hi Vikram, Revision Round 1 on the digital "
+            "dieline proof — please shift the crease margin by 2mm on the top tuck flap and "
+            "confirm plate layout.\n"
+            "[15/10/2026, 3:42 PM] Meera Nair: Revision Round 2 from our Brand Director: before "
+            "full production, please tweak the brand tagline font weight on the front panel.\n"
+            "[16/10/2026, 10:05 AM] Meera Nair: Also, our brand team wants to upgrade the front "
+            "logo from matte to Spot-UV metallic gold foiling so the Diwali boxes stand out.\n"
+            "[16/10/2026, 4:30 PM] Meera Nair: Retail partners need GS1 compliance, so please "
+            "print and paste individual GS1 barcode stickers on all 5,000 boxes.\n"
+            "[17/10/2026, 9:50 AM] Meera Nair: Finally, please split delivery across three "
+            "warehouses (2,000 Bhiwandi, 1,500 Andheri East, 1,500 Chakan Pune) — still within "
+            "the original 15-day timeline before our distributor meet."
         ),
     },
 ]

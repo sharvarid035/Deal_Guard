@@ -25,7 +25,7 @@ export function Navbar() {
           <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm ring-1 ring-slate-200/90 transition-transform group-hover:scale-105 dark:ring-slate-700">
             <Image
               src="/dealguard-logo.png"
-              alt="DealGuard Logo"
+              alt="DealGuard logo"
               width={34}
               height={34}
               className="h-8 w-8 object-contain"
@@ -39,7 +39,7 @@ export function Navbar() {
                 Guard
               </span>
             </span>
-            <span className="hidden text-[11px] font-medium text-slate-500 dark:text-slate-400 sm:block">
+            <span className="hidden text-[11px] font-medium text-slate-600 dark:text-slate-300 sm:block">
               B2B Contract &amp; Scope Radar
             </span>
           </div>
@@ -47,7 +47,7 @@ export function Navbar() {
 
         {/* Top-Right Links, Theme Toggle & Launch CTA */}
         <nav
-          aria-label="Primary Navigation"
+          aria-label="Main navigation"
           className="flex items-center gap-2 sm:gap-3"
         >
           <Link

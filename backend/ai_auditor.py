@@ -1,3 +1,5 @@
+"""Gemini-powered SOW auditor with retry, model fallback, and local heuristics."""
+
 import asyncio
 import os
 import re
@@ -39,6 +41,8 @@ Rules:
 
 @dataclass(frozen=True)
 class _HeuristicRule:
+    """Rule definition mapping client request patterns to SOW scope classifications."""
+
     summary: str
     keywords: tuple[str, ...]
     classification: str
@@ -263,7 +267,8 @@ _HEURISTIC_RULES: tuple[_HeuristicRule, ...] = (
             "floating whatsapp",
             "whatsapp chat widget",
             "dashboard",
-            "tweak",
+            "quick tweak",
+            "css/link tweak",
             "widget",
             "mobile",
             "design",
@@ -306,14 +311,54 @@ _HEURISTIC_RULES: tuple[_HeuristicRule, ...] = (
 
 _NOISE_LINE_PATTERNS = (
     re.compile(r"^---.*---$"),
-    re.compile(r"^(from|subject|to|date)\s*:", re.IGNORECASE),
+    re.compile(r"^-{3,}\s*forwarded message\s*-{3,}$", re.IGNORECASE),
+    re.compile(r"^(from|subject|to|date|sent)\s*:", re.IGNORECASE),
+    re.compile(r"^on\s+.+\bwrote:\s*$", re.IGNORECASE),
     re.compile(r"^(hi|hello|dear)\b[^.!?]*[,!]$", re.IGNORECASE),
+    re.compile(r"^forwarding\s+the\s+.+:$", re.IGNORECASE),
     re.compile(r"^(regards|best regards|thanks|thank you|warm regards)[,.!]?$", re.IGNORECASE),
+    re.compile(r"^rohan kulkarni\b.*$", re.IGNORECASE),
 )
+
+_BOILERPLATE_EMAIL_HEADER_RE = re.compile(
+    r"^(?:message-id|mime-version|content-type|content-transfer-encoding|"
+    r"return-path|delivered-to|received|dkim-signature|arc-[a-z0-9-]+|"
+    r"authentication-results|x-[a-z0-9-]+)\s*:",
+    re.IGNORECASE,
+)
+
+_WHATSAPP_PREFIX_RE = re.compile(
+    r"^\[\d{1,2}/\d{1,2}/\d{2,4},\s*\d{1,2}:\d{2}(?::\d{2})?\s*(?:AM|PM|am|pm)?\]\s*"
+    r"[^:]{1,60}:\s*"
+)
+
+
+def _normalize_raw_thread(raw_text: str) -> str:
+    """Strip boilerplate .eml/routing headers while keeping senders, timestamps, and text."""
+    cleaned_lines: list[str] = []
+    skipping_folded_header = False
+
+    for line in raw_text.splitlines():
+        stripped = line.lstrip()
+        if skipping_folded_header:
+            if line[:1] in (" ", "\t") and stripped:
+                continue
+            skipping_folded_header = False
+
+        if _BOILERPLATE_EMAIL_HEADER_RE.match(stripped):
+            skipping_folded_header = True
+            continue
+
+        cleaned_lines.append(line.rstrip())
+
+    normalized = "\n".join(cleaned_lines)
+    normalized = re.sub(r"\n{3,}", "\n\n", normalized)
+    return normalized.strip()
 
 
 def _build_audit_prompt(request: AuditRequest) -> str:
     """Construct the structured user prompt for Gemini SOW auditing."""
+    normalized_chat = _normalize_raw_thread(request.chat_log)
     return (
         f"Project Name: {request.project_name}\n"
         f"Contracted Budget (INR): {request.base_budget:,.2f}\n"
@@ -322,7 +367,7 @@ def _build_audit_prompt(request: AuditRequest) -> str:
         f"=== ORIGINAL SOW / CONTRACT CLAUSES ===\n"
         f"{request.sow_text}\n\n"
         f"=== CLIENT COMMUNICATION LOG ===\n"
-        f"{request.chat_log}\n"
+        f"{normalized_chat}\n"
     )
 
 
@@ -373,13 +418,15 @@ def _find_matching_sow_clause(
 
 
 def _split_client_segments(chat_log: str) -> list[str]:
-    """Break a client email or chat log into clean, actionable message segments."""
+    """Break a normalized email or WhatsApp log into clean, actionable message segments."""
     raw_lines = [line.strip() for line in chat_log.splitlines() if line.strip()]
     filtered_lines: list[str] = []
     for line in raw_lines:
-        if any(pattern.match(line) for pattern in _NOISE_LINE_PATTERNS):
+        unquoted = re.sub(r"^(?:>\s*)+", "", line).strip()
+        if not unquoted or any(pattern.match(unquoted) for pattern in _NOISE_LINE_PATTERNS):
             continue
-        cleaned = re.sub(r"^(?:\d+[.)]\s*|[-•*]\s*)", "", line).strip()
+        without_wa = _WHATSAPP_PREFIX_RE.sub("", unquoted).strip()
+        cleaned = re.sub(r"^(?:\d+[.)]\s*|[-•*]\s*)", "", without_wa).strip()
         if len(cleaned) >= 12:
             filtered_lines.append(cleaned)
 
@@ -404,7 +451,8 @@ def _split_client_segments(chat_log: str) -> list[str]:
 
 
 def _extract_days_from_text(segment: str, default_days: int) -> int:
-    match = re.search(r"(\d+)\s*days?\b", segment, re.IGNORECASE)
+    """Extract an explicit schedule shift in days (e.g., 'by 4 days') or return default."""
+    match = re.search(r"\bby\s+(\d+)\s*days?\b", segment, re.IGNORECASE)
     if match:
         return max(1, int(match.group(1)))
     return default_days
@@ -412,8 +460,9 @@ def _extract_days_from_text(segment: str, default_days: int) -> int:
 
 def _deterministic_fallback_audit(request: AuditRequest) -> GeminiAuditExtraction:
     """Local heuristic SOW-vs-message extractor used when Gemini API calls fail."""
+    normalized_chat = _normalize_raw_thread(request.chat_log)
     sow_clauses = _extract_sow_clauses(request.sow_text)
-    segments = _split_client_segments(request.chat_log)
+    segments = _split_client_segments(normalized_chat)
     items: list[ExtractedClauseItem] = []
 
     for segment in segments:
