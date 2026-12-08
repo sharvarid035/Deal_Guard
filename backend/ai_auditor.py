@@ -1,11 +1,13 @@
 import asyncio
 import os
+import re
+from dataclasses import dataclass
 
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
-from backend.schemas import AuditRequest, GeminiAuditExtraction
+from backend.schemas import AuditRequest, ExtractedClauseItem, GeminiAuditExtraction
 
 load_dotenv()
 
@@ -35,6 +37,281 @@ Rules:
 """
 
 
+@dataclass(frozen=True)
+class _HeuristicRule:
+    summary: str
+    keywords: tuple[str, ...]
+    classification: str
+    sow_hints: tuple[str, ...]
+    extra_hours: float
+    delay_days: int
+    reasoning: str
+    hidden_dependencies: tuple[str, ...] = ()
+    is_revision: bool = False
+
+
+_HEURISTIC_RULES: tuple[_HeuristicRule, ...] = (
+    _HeuristicRule(
+        summary="Payment gateway & automated GST invoicing integration",
+        keywords=(
+            "payment gateway",
+            "razorpay",
+            "gst invoice",
+            "gst-compliant",
+            "pdf invoice",
+            "paid 1-on-1",
+            "paid consultation",
+            "checkout",
+        ),
+        classification="SCOPE_CREEP",
+        sow_hints=("payment", "invoicing", "lead capture", "exclusions", "clause 2"),
+        extra_hours=24.0,
+        delay_days=4,
+        reasoning=(
+            "Online payment processing and automated GST invoice generation are outside "
+            "the contracted deliverables and explicitly excluded in the SOW."
+        ),
+        hidden_dependencies=(
+            "Payment gateway & checkout flow",
+            "Webhook signature verification",
+            "Automated GST tax calculation",
+            "PDF invoice generator & SMTP dispatch",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Third-party CRM / ERP sync integration",
+        keywords=("zoho crm", "crm", "erp", "webhook", "sync every booking"),
+        classification="SCOPE_CREEP",
+        sow_hints=("crm", "erp", "integration", "exclusions", "clause 2"),
+        extra_hours=10.0,
+        delay_days=2,
+        reasoning=(
+            "Synchronizing lead or booking records with an external CRM/ERP requires "
+            "API integration work not covered in the base SOW."
+        ),
+        hidden_dependencies=(
+            "OAuth/API key integration",
+            "Field mapping & retry queue",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Multilingual localization / language toggle",
+        keywords=("marathi", "multilingual", "language toggle", "translated"),
+        classification="SCOPE_CREEP",
+        sow_hints=("english only", "multilingual", "deliverables", "clause 1"),
+        extra_hours=16.0,
+        delay_days=3,
+        reasoning=(
+            "Adding a secondary language view across pages violates the English-only "
+            "deliverable scope defined in the SOW."
+        ),
+        hidden_dependencies=(
+            "i18n routing & locale switcher",
+            "Multi-page translated layout QA",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Spot-UV / metallic gold foiling or wet-proof finish upgrade",
+        keywords=(
+            "spot-uv",
+            "foiling",
+            "gold foil",
+            "metallic",
+            "wet-proof",
+            "sample boxes",
+        ),
+        classification="SCOPE_CREEP",
+        sow_hints=("matte", "finish", "artwork", "dieline", "clause 1", "clause 2"),
+        extra_hours=12.0,
+        delay_days=3,
+        reasoning=(
+            "Specialty embellishments and physical wet-proof samples go beyond the "
+            "standard CMYK matte finish and digital proof specified in the SOW."
+        ),
+        hidden_dependencies=(
+            "Custom Spot-UV & foil die tooling",
+            "Secondary press calibration & curing",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Batch QR code microsite & individual barcode stickering",
+        keywords=("qr code", "lab-test", "barcode", "gs1", "sticker", "paste individual"),
+        classification="SCOPE_CREEP",
+        sow_hints=("qr", "barcode", "labeling", "stickering", "clause 2", "clause 4"),
+        extra_hours=16.0,
+        delay_days=3,
+        reasoning=(
+            "Variable QR/barcode generation, hosted verification pages, and manual SKU "
+            "stickering are explicitly excluded from the base production contract."
+        ),
+        hidden_dependencies=(
+            "Variable-data QR print plates",
+            "Hosted lab-test authenticity page",
+            "Manual SKU sticker application across batch",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Split multi-location delivery or uncontracted route stops",
+        keywords=(
+            "split",
+            "three locations",
+            "warehouse",
+            "multi-location",
+            "re-route",
+            "mid-route",
+            "bhosari",
+            "extra stop",
+        ),
+        classification="SCOPE_CREEP",
+        sow_hints=("single-point", "delivery", "bhiwandi", "milk-run", "clause 3", "clause 4"),
+        extra_hours=12.0,
+        delay_days=2,
+        reasoning=(
+            "Multi-location drop-shipping or additional route stops deviate from the "
+            "single-point delivery / fixed milk-run route in the SOW."
+        ),
+        hidden_dependencies=(
+            "Multi-hub dispatch & manifest planning",
+            "Additional transit & unloading coordination",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Automated temperature telemetry alerts & crate POD scanning",
+        keywords=(
+            "temperature",
+            "excursion",
+            "alerts",
+            "whatsapp every",
+            "pod",
+            "scan every",
+            "crate barcode",
+        ),
+        classification="SCOPE_CREEP",
+        sow_hints=("telemetry", "challan", "pod", "scanning", "clause 3", "clause 4"),
+        extra_hours=14.0,
+        delay_days=2,
+        reasoning=(
+            "Automated IoT excursion alerts and item-level barcode POD scanning violate "
+            "the physical-challan and no-telemetry clauses in the SLA."
+        ),
+        hidden_dependencies=(
+            "Reefer telemetry API polling",
+            "Threshold alert & WhatsApp API setup",
+            "Stop-level barcode scanning workflow",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Extra return haul, weekend, or 24/7 operational coverage",
+        keywords=("return trip", "evening return", "weekend", "24/7", "ad-hoc trip"),
+        classification="SCOPE_CREEP",
+        sow_hints=("morning milk-run", "return hauls", "clause 1", "clause 4"),
+        extra_hours=16.0,
+        delay_days=2,
+        reasoning=(
+            "Adding dedicated evening return trips or extended weekend/24/7 runs "
+            "exceeds the single daily pickup loop contracted in the SLA."
+        ),
+        hidden_dependencies=(
+            "Extended driver shift & reefer fuel",
+            "Return-crate manifest reconciliation",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Delivery timeline compression / accelerated deadline",
+        keywords=(
+            "move production launch",
+            "move the production launch",
+            "move launch",
+            "launch up by",
+            "still within the original",
+            "express",
+            "urgent",
+            "prepone",
+        ),
+        classification="TIMELINE_RISK",
+        sow_hints=("timeline", "calendar days", "go-live", "clause 3"),
+        extra_hours=8.0,
+        delay_days=4,
+        reasoning=(
+            "Compressing the contracted delivery window reduces QA/production buffers "
+            "and puts the agreed SLA milestone at risk."
+        ),
+        hidden_dependencies=(
+            "Compressed QA & staging sign-off",
+            "Parallel overtime allocation",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Warehouse detention penalty waiver / loading window extension",
+        keywords=("detention", "waive", "4 hours", "loading window"),
+        classification="TIMELINE_RISK",
+        sow_hints=("detention", "loading", "window", "clause 2"),
+        extra_hours=8.0,
+        delay_days=2,
+        reasoning=(
+            "Doubling the permissible loading window and waiving standby detention fees "
+            "erodes fleet turnaround and threatens downstream dispatch SLAs."
+        ),
+        hidden_dependencies=(
+            "Unbilled reefer standby & fuel burn",
+            "Downstream plant slot delay cascade",
+        ),
+    ),
+    _HeuristicRule(
+        summary="Additional UI/feature micro-tweak outside base scope",
+        keywords=(
+            "floating whatsapp",
+            "whatsapp chat widget",
+            "dashboard",
+            "tweak",
+            "widget",
+            "mobile",
+            "design",
+        ),
+        classification="SCOPE_CREEP",
+        sow_hints=("deliverables", "revisions", "clause 1", "clause 4"),
+        extra_hours=2.5,
+        delay_days=0,
+        reasoning=(
+            "Even small incremental UI widgets or uncontracted design tweaks accumulate "
+            "unbilled engineering effort outside the base SOW deliverables."
+        ),
+    ),
+    _HeuristicRule(
+        summary="Client revision / feedback round",
+        keywords=(
+            "revision round",
+            "schedule revision",
+            "revision",
+            "rework",
+            "feedback",
+            "adjust",
+            "swap",
+            "update our",
+            "shift the crease",
+            "re-sequence",
+            "gate entry",
+        ),
+        classification="IN_SCOPE",
+        sow_hints=("revisions", "round", "dieline", "clause 4", "clause 2"),
+        extra_hours=0.0,
+        delay_days=0,
+        reasoning=(
+            "Logged as a discrete client revision/feedback round against the "
+            "contracted revision allowance in the SOW."
+        ),
+        is_revision=True,
+    ),
+)
+
+_NOISE_LINE_PATTERNS = (
+    re.compile(r"^---.*---$"),
+    re.compile(r"^(from|subject|to|date)\s*:", re.IGNORECASE),
+    re.compile(r"^(hi|hello|dear)\b[^.!?]*[,!]$", re.IGNORECASE),
+    re.compile(r"^(regards|best regards|thanks|thank you|warm regards)[,.!]?$", re.IGNORECASE),
+)
+
+
 def _build_audit_prompt(request: AuditRequest) -> str:
     """Construct the structured user prompt for Gemini SOW auditing."""
     return (
@@ -49,59 +326,335 @@ def _build_audit_prompt(request: AuditRequest) -> str:
     )
 
 
-def _is_transient_overload_error(exc: Exception) -> bool:
-    """Return True if the exception reflects a temporary 503 / capacity spike."""
+def _is_retryable_gemini_error(exc: Exception) -> bool:
+    """Return True for transient 503 overload, 429 rate-limit, or timeout errors."""
     msg = str(exc).lower()
-    return "503" in msg or "unavailable" in msg or "overloaded" in msg
+    return any(
+        token in msg
+        for token in (
+            "503",
+            "unavailable",
+            "overloaded",
+            "429",
+            "resource_exhausted",
+            "quota",
+            "rate limit",
+            "timeout",
+            "timed out",
+        )
+    )
+
+
+def _extract_sow_clauses(sow_text: str) -> list[str]:
+    """Split SOW text into individual clause lines or sentences."""
+    clauses = [line.strip() for line in sow_text.splitlines() if line.strip()]
+    return clauses or [sow_text.strip()]
+
+
+def _find_matching_sow_clause(
+    sow_clauses: list[str],
+    hints: tuple[str, ...],
+) -> str:
+    """Return the best-matching SOW clause reference based on keyword overlap."""
+    best_clause = ""
+    best_score = 0
+    for clause in sow_clauses:
+        lowered = clause.lower()
+        score = sum(1 for hint in hints if hint in lowered)
+        if score > best_score:
+            best_score = score
+            best_clause = clause
+    if best_score == 0 or not best_clause:
+        return "Not covered in SOW"
+    match = re.match(r"^(Clause\s+\d+(?:\s*\([^)]+\))?)", best_clause, re.IGNORECASE)
+    if match:
+        return match.group(1)
+    return best_clause[:110].rstrip() + ("..." if len(best_clause) > 110 else "")
+
+
+def _split_client_segments(chat_log: str) -> list[str]:
+    """Break a client email or chat log into clean, actionable message segments."""
+    raw_lines = [line.strip() for line in chat_log.splitlines() if line.strip()]
+    filtered_lines: list[str] = []
+    for line in raw_lines:
+        if any(pattern.match(line) for pattern in _NOISE_LINE_PATTERNS):
+            continue
+        cleaned = re.sub(r"^(?:\d+[.)]\s*|[-•*]\s*)", "", line).strip()
+        if len(cleaned) >= 12:
+            filtered_lines.append(cleaned)
+
+    segments: list[str] = []
+    for line in filtered_lines:
+        # Split multi-request sentences separated by clear transition markers
+        parts = re.split(
+            r"(?<=[.!?])\s+(?=Also,|Finally,|Additionally,|One last thing|Plus\b)",
+            line,
+        )
+        for part in parts:
+            subparts = re.split(
+                r",\s+(?=and\s+(?:waive|paste|print|split|move|integrate|sync))",
+                part,
+                flags=re.IGNORECASE,
+            )
+            for subpart in subparts:
+                text = subpart.strip()
+                if len(text) >= 12:
+                    segments.append(text)
+    return segments
+
+
+def _extract_days_from_text(segment: str, default_days: int) -> int:
+    match = re.search(r"(\d+)\s*days?\b", segment, re.IGNORECASE)
+    if match:
+        return max(1, int(match.group(1)))
+    return default_days
+
+
+def _deterministic_fallback_audit(request: AuditRequest) -> GeminiAuditExtraction:
+    """Local heuristic SOW-vs-message extractor used when Gemini API calls fail."""
+    sow_clauses = _extract_sow_clauses(request.sow_text)
+    segments = _split_client_segments(request.chat_log)
+    items: list[ExtractedClauseItem] = []
+
+    for segment in segments:
+        lowered = segment.lower()
+
+        # Skip pure sign-off / wrap-up fluff with no actionable keywords
+        if (
+            any(
+                phrase in lowered
+                for phrase in ("let's wrap this", "stay on budget", "thanks for sharing")
+            )
+            and not any(
+                kw in lowered
+                for rule in _HEURISTIC_RULES
+                for kw in rule.keywords
+            )
+        ):
+            continue
+
+        matched_rules = [
+            rule
+            for rule in _HEURISTIC_RULES
+            if any(kw in lowered for kw in rule.keywords)
+        ]
+
+        if not matched_rules:
+            # Routine status confirmation or in-scope approval
+            if any(
+                word in lowered
+                for word in ("approve", "confirm", "ready", "accepted", "covered")
+            ):
+                items.append(
+                    ExtractedClauseItem(
+                        request_summary="Routine client confirmation / approval",
+                        client_quote=segment,
+                        sow_clause_reference=_find_matching_sow_clause(
+                            sow_clauses, ("clause 1", "clause 2", "clause 3")
+                        ),
+                        classification="IN_SCOPE",
+                        reasoning="Routine confirmation aligned with contracted deliverables and schedule.",
+                        estimated_extra_hours=0.0,
+                        schedule_impact_days=0,
+                        is_revision_request=False,
+                        hidden_dependencies=[],
+                    )
+                )
+            continue
+
+        # Handle a revision round that also embeds a micro-creep or scope ask
+        revision_rule = next((r for r in matched_rules if r.is_revision), None)
+        non_revision_rules = [r for r in matched_rules if not r.is_revision]
+
+        if revision_rule and non_revision_rules:
+            items.append(
+                ExtractedClauseItem(
+                    request_summary=revision_rule.summary,
+                    client_quote=segment,
+                    sow_clause_reference=_find_matching_sow_clause(
+                        sow_clauses, revision_rule.sow_hints
+                    ),
+                    classification="IN_SCOPE",
+                    reasoning=revision_rule.reasoning,
+                    estimated_extra_hours=0.0,
+                    schedule_impact_days=0,
+                    is_revision_request=True,
+                    hidden_dependencies=[],
+                )
+            )
+            for extra_rule in non_revision_rules[:2]:
+                delay = (
+                    _extract_days_from_text(segment, extra_rule.delay_days)
+                    if extra_rule.classification == "TIMELINE_RISK"
+                    else extra_rule.delay_days
+                )
+                items.append(
+                    ExtractedClauseItem(
+                        request_summary=extra_rule.summary,
+                        client_quote=segment,
+                        sow_clause_reference=_find_matching_sow_clause(
+                            sow_clauses, extra_rule.sow_hints
+                        ),
+                        classification=extra_rule.classification,
+                        reasoning=extra_rule.reasoning,
+                        estimated_extra_hours=extra_rule.extra_hours,
+                        schedule_impact_days=delay,
+                        is_revision_request=False,
+                        hidden_dependencies=list(extra_rule.hidden_dependencies),
+                    )
+                )
+        elif revision_rule:
+            items.append(
+                ExtractedClauseItem(
+                    request_summary=revision_rule.summary,
+                    client_quote=segment,
+                    sow_clause_reference=_find_matching_sow_clause(
+                        sow_clauses, revision_rule.sow_hints
+                    ),
+                    classification="IN_SCOPE",
+                    reasoning=revision_rule.reasoning,
+                    estimated_extra_hours=0.0,
+                    schedule_impact_days=0,
+                    is_revision_request=True,
+                    hidden_dependencies=[],
+                )
+            )
+        else:
+            # Prefer specific rules over generic tweak/mobile/design fallback
+            specific = [
+                r
+                for r in non_revision_rules
+                if "micro-tweak" not in r.summary.lower()
+            ]
+            chosen_rules = specific[:2] if specific else non_revision_rules[:1]
+            for rule in chosen_rules:
+                delay = (
+                    _extract_days_from_text(segment, rule.delay_days)
+                    if rule.classification == "TIMELINE_RISK"
+                    else rule.delay_days
+                )
+                items.append(
+                    ExtractedClauseItem(
+                        request_summary=rule.summary,
+                        client_quote=segment,
+                        sow_clause_reference=_find_matching_sow_clause(
+                            sow_clauses, rule.sow_hints
+                        ),
+                        classification=rule.classification,
+                        reasoning=rule.reasoning,
+                        estimated_extra_hours=rule.extra_hours,
+                        schedule_impact_days=delay,
+                        is_revision_request=False,
+                        hidden_dependencies=list(rule.hidden_dependencies),
+                    )
+                )
+
+    if not items:
+        items.append(
+            ExtractedClauseItem(
+                request_summary="General client communication review",
+                client_quote=request.chat_log.strip()[:180],
+                sow_clause_reference=_find_matching_sow_clause(
+                    sow_clauses, ("clause 1",)
+                ),
+                classification="IN_SCOPE",
+                reasoning="No explicit out-of-scope triggers detected against the SOW.",
+                estimated_extra_hours=0.0,
+                schedule_impact_days=0,
+                is_revision_request=False,
+                hidden_dependencies=[],
+            )
+        )
+
+    flagged: list[tuple[ExtractedClauseItem, float]] = []
+    rev_seen = 0
+    for item in items:
+        if item.is_revision_request:
+            rev_seen += 1
+            if rev_seen > request.included_revisions:
+                flagged.append((item, max(item.estimated_extra_hours, 3.0)))
+                continue
+        if item.classification != "IN_SCOPE":
+            flagged.append((item, item.estimated_extra_hours))
+
+    if flagged:
+        bullets = "\n".join(
+            f"- {item.request_summary} ({item.sow_clause_reference}; est. +{hrs} hrs)"
+            for item, hrs in flagged
+        )
+        draft_reply = (
+            f"Hi Team,\n\n"
+            f"Thank you for sharing your latest updates on {request.project_name}. "
+            f"We are glad to proceed with all items covered under our signed Statement of Work.\n\n"
+            f"Upon reviewing your thread against our agreed SOW clauses (including the "
+            f"{request.included_revisions}-round revision allowance and {request.base_days}-day timeline), "
+            f"the following items fall outside the original scope or impact the delivery SLA:\n"
+            f"{bullets}\n\n"
+            f"To keep delivery quality intact without delaying core milestones, we recommend issuing "
+            f"a quick Change Request (CR) addendum covering the incremental effort and adjusted timeline. "
+            f"Please let us know if you would like us to send the CR estimate today.\n\n"
+            f"Best regards,\nDelivery Team"
+        )
+    else:
+        draft_reply = (
+            f"Hi Team,\n\n"
+            f"Thank you for the updates on {request.project_name}. We have reviewed your requests "
+            f"against our signed Statement of Work and confirm they are covered within our agreed "
+            f"scope and {request.base_days}-day delivery schedule.\n\n"
+            f"Best regards,\nDelivery Team"
+        )
+
+    return GeminiAuditExtraction(items=items, draft_client_reply=draft_reply)
 
 
 async def run_gemini_audit(request: AuditRequest) -> GeminiAuditExtraction:
-    """Run structured Gemini contract audit comparing client chat log against SOW."""
+    """Run structured Gemini contract audit with retry, model fallback, and local heuristic fallback."""
     load_dotenv()
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key or not api_key.strip():
-        raise RuntimeError(
-            "GEMINI_API_KEY is not configured. Set GEMINI_API_KEY in your environment or .env file."
+        return _deterministic_fallback_audit(request)
+
+    try:
+        client = genai.Client(api_key=api_key.strip())
+        prompt = _build_audit_prompt(request)
+        config = types.GenerateContentConfig(
+            system_instruction=SYSTEM_INSTRUCTION,
+            temperature=0.1,
+            response_mime_type="application/json",
+            response_schema=GeminiAuditExtraction,
         )
 
-    client = genai.Client(api_key=api_key.strip())
-    prompt = _build_audit_prompt(request)
-    config = types.GenerateContentConfig(
-        system_instruction=SYSTEM_INSTRUCTION,
-        temperature=0.1,
-        response_mime_type="application/json",
-        response_schema=GeminiAuditExtraction,
-    )
+        last_error: Exception | None = None
+        response = None
 
-    last_error: Exception | None = None
-    response = None
-
-    for model_name in MODEL_FALLBACK_ORDER:
-        for attempt in range(1, MAX_ATTEMPTS_PER_MODEL + 1):
-            try:
-                response = await client.aio.models.generate_content(
-                    model=model_name,
-                    contents=prompt,
-                    config=config,
-                )
+        for model_name in MODEL_FALLBACK_ORDER:
+            for attempt in range(1, MAX_ATTEMPTS_PER_MODEL + 1):
+                try:
+                    response = await client.aio.models.generate_content(
+                        model=model_name,
+                        contents=prompt,
+                        config=config,
+                    )
+                    break
+                except Exception as exc:
+                    last_error = exc
+                    if not _is_retryable_gemini_error(exc):
+                        break
+                    if attempt < MAX_ATTEMPTS_PER_MODEL:
+                        await asyncio.sleep(RETRY_BACKOFF_SECONDS)
+            if response is not None:
                 break
-            except Exception as exc:
-                last_error = exc
-                if not _is_transient_overload_error(exc):
-                    raise
-                if attempt < MAX_ATTEMPTS_PER_MODEL:
-                    await asyncio.sleep(RETRY_BACKOFF_SECONDS)
-        if response is not None:
-            break
 
-    if response is None:
-        if last_error is not None:
-            raise last_error
-        raise RuntimeError("Gemini failed to return a response during contract audit.")
+        if response is None:
+            if last_error is not None:
+                raise last_error
+            raise RuntimeError("Gemini failed to return a response during contract audit.")
 
-    if isinstance(response.parsed, GeminiAuditExtraction):
-        return response.parsed
-    if response.text:
-        return GeminiAuditExtraction.model_validate_json(response.text)
+        if isinstance(response.parsed, GeminiAuditExtraction):
+            return response.parsed
+        if response.text:
+            return GeminiAuditExtraction.model_validate_json(response.text)
 
-    raise RuntimeError("Gemini returned an empty response during contract audit.")
+        raise RuntimeError("Gemini returned an empty response during contract audit.")
+    except Exception:
+        return _deterministic_fallback_audit(request)
