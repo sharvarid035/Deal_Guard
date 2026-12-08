@@ -89,13 +89,15 @@ export function Navbar() {
             )}
           </button>
 
-          <Link
-            href="/audit"
-            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0077FF] to-[#00D084] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[#0077FF]/50 sm:px-4 sm:text-sm"
-          >
-            Launch App
-            <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
+          {!isAudit && (
+            <Link
+              href="/audit"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#0077FF] to-[#00D084] px-3.5 py-2 text-xs font-semibold text-white shadow-sm transition hover:opacity-95 focus:outline-none focus:ring-2 focus:ring-[#0077FF]/50 sm:px-4 sm:text-sm"
+            >
+              Launch App
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
         </nav>
       </div>
     </header>
