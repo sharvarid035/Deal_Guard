@@ -119,9 +119,10 @@ Fixed-scope, fixed-budget B2B service agencies, custom manufacturers, and supply
 
 ## 7. Live Deployment Links
 
-- **Live Web Application (Vercel):** `[To be updated upon deployment — https://deal-guard.vercel.app]`
-- **Backend API Health Check (Render):** `[To be updated upon deployment — https://deal-guard-api.onrender.com/health]`
-- **GitHub Repository:** `https://github.com/sharvarid035/Deal_Guard`
+- **Live Web Application (Vercel):** https://deal-guard-pink.vercel.app
+- **Backend API Health Check (Render):** https://deal-guard-9d8k.onrender.com/health
+- **Interactive API Docs (Swagger UI):** https://deal-guard-9d8k.onrender.com/docs
+- **GitHub Repository:** https://github.com/sharvarid035/Deal_Guard
 
 ---
 
